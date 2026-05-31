@@ -18,12 +18,62 @@ function yIssue(input: RuleInput, rule: Rule, message: string, why: string, fix:
   };
 }
 
-const runText = (job: WorkflowJob) => job.steps.map((step) => `${step.name ?? ""} ${step.uses ?? ""} ${step.run ?? ""}`).join("\n");
+const runText = (job: WorkflowJob) => job.steps.map((step) => `${step.name ?? ""} ${step.uses ?? ""} ${stripHeredocBodies(step.run ?? "")}`).join("\n");
 const hasInstall = (job: WorkflowJob) => /(npm|pnpm|yarn)\s+(install|ci)|pip\s+install/i.test(runText(job));
 const hasBuild = (job: WorkflowJob) => /\b(build|npm run build|go build|gradle build|mvn package)\b/i.test(runText(job));
 const hasTest = (job: WorkflowJob) => /\b(test|jest|pytest|vitest|mocha)\b/i.test(runText(job));
 const hasCache = (job: WorkflowJob) => job.steps.some((step) => step.type === "cache" || (step.type === "setup-node" && Boolean(step.with?.cache)));
 const uses = (wf: ParsedWorkflow) => wf.jobs.flatMap((job) => job.steps).filter((step): step is WorkflowStep & { uses: string } => Boolean(step.uses));
+
+function stripHeredocBodies(script: string): string {
+  const lines = script.split(/\r?\n/);
+  const kept: string[] = [];
+  let endMarker: string | undefined;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (endMarker) {
+      if (trimmed === endMarker) endMarker = undefined;
+      continue;
+    }
+
+    kept.push(line);
+    endMarker = readHeredocMarker(line);
+  }
+
+  return kept.join("\n");
+}
+
+function readHeredocMarker(line: string): string | undefined {
+  const markerIndex = line.indexOf("<<");
+  if (markerIndex === -1) return undefined;
+
+  let rest = line.slice(markerIndex + 2).trim();
+  if (rest.startsWith("-")) rest = rest.slice(1).trim();
+  const firstSpace = firstWhitespaceIndex(rest);
+  let marker = firstSpace === -1 ? rest : rest.slice(0, firstSpace);
+  marker = stripHeredocTokenQuotes(marker);
+  return marker || undefined;
+}
+
+function firstWhitespaceIndex(value: string): number {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code === 9 || code === 10 || code === 13 || code === 32) return index;
+  }
+  return -1;
+}
+
+function stripHeredocTokenQuotes(value: string): string {
+  let marker = value;
+  while (marker.endsWith(";")) {
+    marker = marker.slice(0, -1);
+  }
+  if ((marker.startsWith("\"") && marker.endsWith("\"")) || (marker.startsWith("'") && marker.endsWith("'"))) {
+    marker = marker.slice(1, -1);
+  }
+  return marker;
+}
 
 export const githubActionsRules: Rule[] = [
   {

@@ -25,4 +25,34 @@ describe("github actions scanner", () => {
     const result = scanGithubActions(content, "ci.yml");
     expect(result.score).toBeGreaterThan(80);
   });
+
+  it("does not treat heredoc documentation as executable dependency or build commands", () => {
+    const content = `name: Release
+on:
+  push:
+    tags:
+      - "v*.*.*"
+permissions:
+  contents: read
+concurrency:
+  group: \${{ github.workflow }}-\${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'NOTES'
+          npm install -g deploysense
+          npm run build
+          NOTES
+`;
+    const result = scanGithubActions(content, "release.yml");
+    const ids = result.issues.map((issue) => issue.id);
+    expect(ids).not.toContain("GHA_NO_DEPENDENCY_CACHE");
+    expect(ids).not.toContain("GHA_NO_ARTIFACT_UPLOAD");
+  });
 });

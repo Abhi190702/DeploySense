@@ -24,5 +24,12 @@
   "dependencies": {
     "@types/node": "^20.14.10",
     "typescript": "^5.7.2"
+  },
+  "pnpm": {
+    "overrides": {
+      "dompurify": "3.4.0",
+      "postcss": "8.5.15",
+      "undici": "6.24.0"
+    }
   }
 }

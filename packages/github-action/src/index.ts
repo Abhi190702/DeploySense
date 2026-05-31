@@ -10,6 +10,7 @@ import { createProjectReport } from "@deploysense/scanner-core";
 import type { ScanResult, Severity } from "@deploysense/scanner-core";
 
 const rank: Severity[] = ["critical", "high", "medium", "low", "info"];
+const MAX_SCAN_FILE_BYTES = 1024 * 1024;
 
 async function run() {
   const scanPath = path.resolve(core.getInput("scan-path") || ".");
@@ -36,7 +37,7 @@ function findFiles(root: string): string[] {
       if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "dist") continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) visit(full);
-      else if (detect(full, fs.readFileSync(full, "utf8"))) files.push(full);
+      else if (entry.isFile() && looksScannablePath(full) && fs.statSync(full).size <= MAX_SCAN_FILE_BYTES && detect(full, fs.readFileSync(full, "utf8"))) files.push(full);
     }
   };
   if (fs.statSync(root).isDirectory()) visit(root);
@@ -47,6 +48,11 @@ function findFiles(root: string): string[] {
 function detect(file: string, content: string) {
   const name = file.replace(/\\/g, "/").toLowerCase();
   return name.endsWith("dockerfile") || name.includes(".github/workflows/") || /docker-compose.*\.ya?ml$|compose\.ya?ml$/.test(name) || /\bkind:\s*(deployment|service|pod|statefulset|daemonset)\b/i.test(content);
+}
+
+function looksScannablePath(file: string) {
+  const name = file.replace(/\\/g, "/").toLowerCase();
+  return name.endsWith("dockerfile") || name.endsWith(".dockerfile") || name.endsWith(".yml") || name.endsWith(".yaml");
 }
 
 function scanFile(file: string): ScanResult {
