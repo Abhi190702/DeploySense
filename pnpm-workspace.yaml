@@ -4,5 +4,6 @@ packages:
   - "vscode-extension"
 
 overrides:
-  dompurify: "^3.4.0"
-  postcss: "^8.5.15"
+  dompurify: "3.4.0"
+  postcss: "8.5.15"
+  undici: "6.24.0"

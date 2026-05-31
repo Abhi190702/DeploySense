@@ -6,6 +6,8 @@ import { scanGithubActions } from "@deploysense/github-actions-scanner";
 import { scanKubernetes } from "@deploysense/k8s-scanner";
 import type { ScanResult, ScannerTool } from "@deploysense/scanner-core";
 
+const MAX_SCAN_FILE_BYTES = 1024 * 1024;
+
 export function detectScanner(filePath: string, content: string): ScannerTool | undefined {
   const normalized = filePath.replace(/\\/g, "/").toLowerCase();
   const base = path.basename(normalized);
@@ -38,17 +40,19 @@ export function findScannableFiles(root: string, ignored: string[] = []): string
         if (!ignore.has(entry.name) && !ignored.some((pattern) => rel.startsWith(pattern.replace(/[\\\/]+$/, "")))) visit(full);
         continue;
       }
-      const normalized = rel.replace(/\\/g, "/").toLowerCase();
-      const base = path.basename(normalized);
-      const isYaml = /\.(ya?ml)$/.test(normalized);
-      const isDockerfile = base === "dockerfile" || normalized.endsWith(".dockerfile");
-      
-      if (!isYaml && !isDockerfile) continue;
-
+      if (!entry.isFile() || !looksScannablePath(rel)) continue;
+      if (fs.statSync(full).size > MAX_SCAN_FILE_BYTES) continue;
       const content = fs.readFileSync(full, "utf8");
       if (detectScanner(rel, content)) results.push(full);
     }
   };
   visit(root);
   return results;
+}
+
+function looksScannablePath(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, "/").toLowerCase();
+  const base = path.basename(normalized);
+  const isYaml = normalized.endsWith(".yml") || normalized.endsWith(".yaml");
+  return base === "dockerfile" || normalized.endsWith(".dockerfile") || isYaml;
 }

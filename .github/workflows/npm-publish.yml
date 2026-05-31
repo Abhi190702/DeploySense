@@ -6,6 +6,10 @@ on:
       - "v*.*.*"
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   id-token: write
@@ -39,6 +43,13 @@ jobs:
         run: |
           pnpm build
           pnpm npm:check
+
+      - name: Upload npm package artifacts
+        # actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: deploysense-npm-packages
+          path: .npm-packages/*.tgz
 
       - name: Publish scoped runtime packages
         env:

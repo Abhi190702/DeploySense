@@ -1,0 +1,15 @@
+node_modules
+.git
+.env
+.env.*
+*.pem
+*.key
+.npmrc
+.pypirc
+.aws
+.ssh
+dist
+coverage
+.next
+__pycache__
+.pytest_cache
