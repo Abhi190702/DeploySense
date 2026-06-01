@@ -15,13 +15,9 @@ const config: Config = {
         brand:     "#22d3ee",
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-inter)"],
         mono: [
           "var(--font-mono)",
-          "JetBrains Mono",
-          "ui-monospace",
-          "SFMono-Regular",
-          "monospace",
         ],
       },
       animation: {
