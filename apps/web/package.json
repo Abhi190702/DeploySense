@@ -5,8 +5,8 @@
   "description": "DeploySense web dashboard.",
   "scripts": {
     "dev": "next dev -p 3000",
-    "build:deps": "pnpm --dir ../.. --filter @deploysense/scanner-core build",
-    "build": "pnpm run build:deps && next build",
+    "build:deps": "node ../../scripts/run-pnpm.mjs --dir ../.. --filter @deploysense/scanner-core build",
+    "build": "node ../../scripts/run-pnpm.mjs run build:deps && next build",
     "start": "next start -p 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "tsc -p tsconfig.json --noEmit"

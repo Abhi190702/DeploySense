@@ -7,8 +7,8 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build:deps": "pnpm --dir ../.. --filter @deploysense/scanner-core --filter @deploysense/compose-scanner --filter @deploysense/docker-scanner --filter @deploysense/github-actions-scanner --filter @deploysense/k8s-scanner --filter @deploysense/log-doctor build",
-    "build": "pnpm run build:deps && tsc -p tsconfig.json",
+    "build:deps": "node ../../scripts/run-pnpm.mjs --dir ../.. --filter @deploysense/scanner-core --filter @deploysense/compose-scanner --filter @deploysense/docker-scanner --filter @deploysense/github-actions-scanner --filter @deploysense/k8s-scanner --filter @deploysense/log-doctor build",
+    "build": "node ../../scripts/run-pnpm.mjs run build:deps && tsc -p tsconfig.json",
     "start": "node dist/index.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "tsc -p tsconfig.json --noEmit"
